@@ -127,10 +127,10 @@ sources:
     resource: https://github.com/astral-sh/setup-uv
     title: setup-uv action
   - id: github-token-permissions
-    resource: https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication
+    resource: https://docs.github.com/en/actions/tutorials/authenticate-with-github_token
     title: GitHub token permissions
   - id: github-concurrency
-    resource: https://docs.github.com/en/actions/using-jobs/using-concurrency
+    resource: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
     title: GitHub Actions concurrency
   - id: twine-changelog
     resource: https://twine.readthedocs.io/en/stable/changelog.html
@@ -281,8 +281,12 @@ Define the Hatchling backend in `[build-system]`. Put the distribution name,
 version, description, README, Python requirement, license, classifiers, URLs,
 and runtime dependencies in `[project]` and its subtables. Set
 `[tool.hatch.build.targets.wheel].packages = ["src/project_name"]`.
-Target core metadata 2.5 and state it explicitly rather than relying on a
-backend default, which has changed between Hatchling releases: set
+Target core metadata 2.5, the version current Hatchling emits by default and
+which adds the import-name fields, and state it explicitly rather than relying
+on a backend default, which has changed between Hatchling releases. Installers
+only warn about a newer minor metadata version; a project whose consumers use
+tooling that rejects 2.5 records 2.4 as a profile deviation.
+Configure it as follows: set
 `core-metadata-version = "2.5"` under both
 `[tool.hatch.build.targets.wheel]` and `[tool.hatch.build.targets.sdist]`.
 Require `hatchling>=1.32` in `build-system.requires`. An isolated build
@@ -568,9 +572,10 @@ native TOML section in `pyproject.toml`:
 minversion = "9.0"
 testpaths = ["tests"]
 strict = true
-addopts = ["-ra"]
+addopts = ["-ra", "-m", "not network"]
 filterwarnings = ["error"]
 log_level = "INFO"
+markers = ["network: needs network access; deselected by default"]
 ```
 
 Strict configuration, markers, and expected failures catch mistakes that
@@ -594,7 +599,7 @@ Write files only under `tmp_path` and change process state through
 in any order; randomized ordering is an optional way to verify it.
 
 Configure coverage.py with the whole package as `source`, `branch = true`, and
-`fail_under = 95` for the default profile, each in its own table: a threshold
+`fail_under = 95` for the default profile, each in its correct table: a threshold
 placed under `run` is ignored and the gate never fires.
 
 ```toml
@@ -607,11 +612,9 @@ relative_files = true
 fail_under = 95
 show_missing = true
 exclude_also = [
-    "if TYPE_CHECKING:",
-    "@overload",
-    "raise NotImplementedError",
-    "class .*\\bProtocol\\):",
-    "^\\s*\\.\\.\\.\\s*$",
+    "^\\s*@(typing\\.)?overload\\s*$",
+    "^\\s*raise NotImplementedError\\b",
+    "^\\s*class .*\\bProtocol\\b.*\\):",
 ]
 ```
 
@@ -619,8 +622,10 @@ This threshold combines statements
 and branches; it does not require 95% branch coverage independently.
 Extend coverage.py's default exclusions with `exclude_also`; `exclude_lines`
 replaces them. List only documented categories of code that cannot
-meaningfully execute, anchored narrowly enough that they cannot match ordinary
-statements. Treat `# pragma: no cover` like a type suppression: narrow,
+meaningfully execute, each anchored to the start of its statement so that it
+cannot match longer names, comments, or strings. Require coverage.py 7.10 or
+newer, whose defaults already exclude `if TYPE_CHECKING:` blocks and lines
+holding only `...`. Treat `# pragma: no cover` like a type suppression: narrow,
 explained, never file-wide, and reviewed together with the exclusion list
 whenever the gate is reviewed. Verify once that the gate fails on a
 deliberately uncovered line. See [coverage exclusions](https://coverage.readthedocs.io/en/latest/excluding.html). Produce
@@ -718,7 +723,8 @@ or publishing permissions only to the relevant jobs: declare
 `permissions: contents: read` at the top of every workflow and elevate, for
 example with `id-token: write`, per job. Cache uv downloads in validation jobs
 only, for example with the cache option of `astral-sh/setup-uv`; release
-builds and publishing jobs restore no caches. See [token permissions](https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication). Pin external actions to
+builds and publishing jobs restore no caches. Disable that option explicitly
+in those jobs rather than relying on its event-dependent default. See [token permissions](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token). Pin external actions to
 verified full commit SHAs with readable version comments, and pin tools.
 Maintain those pins through reviewed updates. Never run untrusted PR code
 with publishing credentials or a privileged `pull_request_target` checkout.
@@ -744,8 +750,8 @@ An automated release follows this contract:
    disables uv source overrides during build dependency resolution; it neither
    tests runtime dependency availability nor substitutes for installation
    checks. A development lockfile alone does not pin every isolated build
-   requirement. Pin build tooling or supply build constraints when stronger
-   repeatability is required. See [uv distribution builds](https://docs.astral.sh/uv/concepts/projects/build/)
+   requirement. The required backend constraint covers Hatchling only; pin
+   or constrain any further build requirements as well. See [uv distribution builds](https://docs.astral.sh/uv/concepts/projects/build/)
    and its [CLI reference](https://docs.astral.sh/uv/reference/cli/#uv-build).
 4. Validate the wheel and sdist against the archive policy. Install
    each independently into a fresh environment outside the checkout, with only
@@ -760,8 +766,8 @@ An automated release follows this contract:
    missing runtime requirements. Validate distribution metadata and README
    rendering with `twine check --strict`. Assert that the `Metadata-Version`
    of every archive equals the declared core metadata version. Lock
-   metadata-compatible tools in the dev group: at least `twine>=7` and
-   `packaging>=26.0` for Metadata 2.5, and confirm that the pinned publishing
+   metadata-compatible tools in the dev group: at least `twine>=7`, the first release that
+   uploads Metadata 2.5, and `packaging>=26.0`, and confirm that the pinned publishing
    action bundles a compatible Twine. See the [Twine changelog](https://twine.readthedocs.io/en/stable/changelog.html),
    the [packaging changelog](https://packaging.pypa.io/en/stable/changelog.html),
    and the [core metadata specification](https://packaging.python.org/en/latest/specifications/core-metadata/).
@@ -777,8 +783,10 @@ An automated release follows this contract:
    publication triggers per version without cancelling an in-progress publish:
    give the publishing job a `concurrency` group keyed on the release ref with
    `cancel-in-progress: false`. Scope the group to that job so validation
-   reruns are not queued behind it; the hash checks remain the safeguard. See
-   [concurrency](https://docs.github.com/en/actions/using-jobs/using-concurrency).
+   reruns are not queued behind it. The group prevents concurrent publishes,
+   not duplicate ones: a newer pending run replaces an older pending one, so
+   the hash checks remain the safeguard. See
+   [concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
    Recover partial publication using the retained artifacts and only the failed
    steps, verifying already published files against their hashes; never rebuild,
    overwrite an existing tag, or replace an occupied version on retry.
