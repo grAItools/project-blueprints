@@ -6,7 +6,9 @@ that only apply to a release. Neither subcommand publishes anything.
 """
 
 import argparse
+import email.parser
 import hashlib
+import re
 import subprocess
 import sys
 import tarfile
@@ -21,42 +23,37 @@ VERSION: str = PYPROJECT["project"]["version"]
 PREFIX = f"{NAME}-{VERSION}"
 TARGETS = PYPROJECT["tool"]["hatch"]["build"]["targets"]
 
-# Archive policy: paths that must be present, and the only prefixes allowed.
-WHEEL_REQUIRED = {
-    f"{NAME}/__init__.py",
-    f"{NAME}/py.typed",
-    f"{PREFIX}.dist-info/METADATA",
-    f"{PREFIX}.dist-info/licenses/LICENSE",
+# Archive policy: required paths, the exact files allowed beside the package,
+# and the only file kinds allowed inside it. Anything else fails validation.
+PACKAGE_FILE = re.compile(r"(?:[A-Za-z_][A-Za-z0-9_]*/)*(?:[A-Za-z_][A-Za-z0-9_]*\.py|py\.typed)")
+DIST_INFO = f"{PREFIX}.dist-info"
+WHEEL_EXACT = {
+    f"{DIST_INFO}/{name}"
+    for name in ("METADATA", "WHEEL", "RECORD", "entry_points.txt", "licenses/LICENSE")
 }
-WHEEL_ALLOWED = (f"{NAME}/", f"{PREFIX}.dist-info/")
-SDIST_REQUIRED = {
-    f"{PREFIX}/pyproject.toml",
-    f"{PREFIX}/README.md",
-    f"{PREFIX}/LICENSE",
-    f"{PREFIX}/PKG-INFO",
-    f"{PREFIX}/src/{NAME}/py.typed",
-}
-SDIST_ALLOWED = (
-    f"{PREFIX}/src/",
-    f"{PREFIX}/pyproject.toml",
-    f"{PREFIX}/README.md",
-    f"{PREFIX}/LICENSE",
-    f"{PREFIX}/PKG-INFO",
-    f"{PREFIX}/.gitignore",  # Hatchling always includes it.
-)
+WHEEL_REQUIRED = WHEEL_EXACT | {f"{NAME}/__init__.py", f"{NAME}/py.typed"}
+SDIST_EXACT = {
+    f"{PREFIX}/{name}"
+    for name in ("pyproject.toml", "README.md", "LICENSE", "PKG-INFO", ".gitignore")
+}  # Hatchling always includes .gitignore.
+SDIST_REQUIRED = SDIST_EXACT | {f"{PREFIX}/src/{NAME}/__init__.py", f"{PREFIX}/src/{NAME}/py.typed"}
 
 
 def check_archive(
-    label: str, names: set[str], metadata: str, required: set[str], allowed: tuple[str, ...]
+    label: str, names: set[str], metadata: str, required: set[str], exact: set[str], package: str
 ) -> list[str]:
     """Return the policy violations of one archive."""
     expected = TARGETS[label]["core-metadata-version"]
     errors = [f"{label}: missing {path}" for path in sorted(required - names)]
     errors += [
-        f"{label}: unexpected {path}" for path in sorted(names) if not path.startswith(allowed)
+        f"{label}: unexpected {path}"
+        for path in sorted(names - exact)
+        if not (path.startswith(package) and PACKAGE_FILE.fullmatch(path.removeprefix(package)))
     ]
-    if f"Metadata-Version: {expected}\n" not in metadata:
-        errors.append(f"{label}: Metadata-Version is not {expected}")
+    # Parse the headers: the description body may quote any text.
+    actual = email.parser.Parser().parsestr(metadata, headersonly=True)["Metadata-Version"]
+    if actual != expected:
+        errors.append(f"{label}: Metadata-Version is {actual}, expected {expected}")
     return errors
 
 
@@ -71,13 +68,19 @@ def artifacts(dist: Path) -> int:
     else:
         with zipfile.ZipFile(wheel) as archive:
             names = {name for name in archive.namelist() if not name.endswith("/")}
-            metadata = archive.read(f"{PREFIX}.dist-info/METADATA").decode()
-            errors += check_archive("wheel", names, metadata, WHEEL_REQUIRED, WHEEL_ALLOWED)
+            path = f"{DIST_INFO}/METADATA"
+            metadata = archive.read(path).decode() if path in names else ""
+            errors += check_archive(
+                "wheel", names, metadata, WHEEL_REQUIRED, WHEEL_EXACT, f"{NAME}/"
+            )
         with tarfile.open(sdist) as archive:
             names = {member.name for member in archive.getmembers() if member.isfile()}
-            member = archive.extractfile(f"{PREFIX}/PKG-INFO")
+            path = f"{PREFIX}/PKG-INFO"
+            member = archive.extractfile(path) if path in names else None
             metadata = member.read().decode() if member else ""
-            errors += check_archive("sdist", names, metadata, SDIST_REQUIRED, SDIST_ALLOWED)
+            errors += check_archive(
+                "sdist", names, metadata, SDIST_REQUIRED, SDIST_EXACT, f"{PREFIX}/src/{NAME}/"
+            )
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
@@ -89,20 +92,32 @@ def artifacts(dist: Path) -> int:
     return 0
 
 
+def git(*arguments: str) -> str:
+    """Return the output of a Git command run in the project, or exit on failure."""
+    result = subprocess.run(
+        ["git", *arguments],  # noqa: S607
+        cwd=ROOT, check=False, capture_output=True, text=True,
+    )  # fmt: skip
+    if result.returncode:
+        sys.exit(result.stderr.strip() or f"git {arguments[0]} failed")
+    return result.stdout.strip()
+
+
 def tag(name: str) -> int:
-    """Check that a release tag agrees with the metadata, changelog, and checkout."""
+    """Check that a release tag agrees with the metadata, changelog, lock, and checkout."""
     errors = []
     if name != f"v{VERSION}":
         errors.append(f"tag {name} does not match project.version {VERSION}")
+    if git("rev-parse", f"{name}^{{commit}}") != git("rev-parse", "HEAD"):
+        errors.append(f"HEAD is not the commit tagged {name}")
     changelog = ROOT / "CHANGELOG.md"
-    if not changelog.is_file() or f"## {VERSION}" not in changelog.read_text():
+    heading = re.compile(rf"^## {re.escape(VERSION)}(?:\s|$)", re.MULTILINE)
+    if not changelog.is_file() or not heading.search(changelog.read_text()):
         errors.append(f"CHANGELOG.md has no '## {VERSION}' entry")
-    status = subprocess.run(
-        ["git", "status", "--porcelain"],  # noqa: S607
-        cwd=ROOT, check=True, capture_output=True, text=True,
-    )  # fmt: skip
-    if status.stdout:
-        errors.append("the checkout has uncommitted changes")
+    if git("status", "--porcelain", "--", "."):
+        errors.append("the project has uncommitted changes")
+    if subprocess.run(["uv", "lock", "--check"], cwd=ROOT, check=False).returncode:  # noqa: S607
+        errors.append("uv.lock is stale")
     print("\n".join(errors) or f"Release metadata agrees with {name}", file=sys.stderr)
     return 1 if errors else 0
 

@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - knowledge/references/python-project/**
+      - knowledge/python-project.md
       - .github/workflows/reference-project.yml
   push:
     branches: [main]

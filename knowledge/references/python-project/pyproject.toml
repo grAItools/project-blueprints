@@ -41,7 +41,7 @@ dev = [
     "actionlint-py",
     "codespell",
     "mypy",
-    "packaging>=26.0",
+    "packaging>=26.0", # Reads core metadata 2.5 for twine check
     "pip-audit",
     "prek",
     "pyrefly",
@@ -92,6 +92,7 @@ enableTypeIgnoreComments = false
 reportUnnecessaryTypeIgnoreComment = true
 
 # `exhaustive` profile: the same scope plus maintained tests.
+# Zuban offers no unused-suppression report; mypy, Pyright, Pyrefly, and ty do.
 [tool.zuban]
 mode = "default"
 python_version = "3.13"
@@ -100,6 +101,9 @@ files = ["src", "dev/scripts", "tests"]
 [tool.pyrefly]
 project-includes = ["src", "dev/scripts", "tests"]
 python-version = "3.13"
+
+[tool.pyrefly.errors]
+unused-ignore = true
 
 [tool.ty.environment]
 python-version = "3.13"
@@ -115,7 +119,7 @@ respect-type-ignore-comments = false
 minversion = "9.0"
 testpaths = ["tests"]
 strict = true
-addopts = ["-ra"]
+addopts = ["-ra", "-m", "not network"]
 filterwarnings = ["error"]
 log_level = "INFO"
 markers = ["network: test needs network access; deselected by default"]
@@ -128,12 +132,11 @@ relative_files = true
 [tool.coverage.report]
 fail_under = 95
 show_missing = true
+# coverage.py >= 7.10 already excludes `if TYPE_CHECKING:` and bare `...` lines.
 exclude_also = [
-    "if TYPE_CHECKING:",
-    "@overload",
-    "raise NotImplementedError",
-    "class .*\\bProtocol\\):",
-    "^\\s*\\.\\.\\.\\s*$",
+    "^\\s*@(typing\\.)?overload\\s*$",
+    "^\\s*raise NotImplementedError\\b",
+    "^\\s*class .*\\bProtocol\\b.*\\):",
 ]
 
 [tool.codespell]

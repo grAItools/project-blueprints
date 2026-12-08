@@ -21,7 +21,8 @@ Python/platform matrix.
 
 ## Support matrix and profile
 
-Python 3.13 to 3.15 on Linux and Windows. This project adopts the blueprint's
+Python 3.13 to 3.15, tested on Linux for every version and on Windows for
+the oldest and newest. This project adopts the blueprint's
 default profile without deviations.
 
 ## AI-assisted contributions

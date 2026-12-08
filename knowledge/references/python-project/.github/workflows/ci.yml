@@ -74,8 +74,11 @@ jobs:
         with:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
-      - run: uv sync --locked --python ${{ matrix.python }}
-      - run: uv run --locked --python ${{ matrix.python }} python dev/scripts/check.py test
+      # Only the project and its `test` group: no linters or type checkers.
+      - run: uv sync --locked --no-default-groups --group test --python ${{ matrix.python }}
+      - run: >-
+          uv run --locked --no-default-groups --group test --python ${{ matrix.python }}
+          python dev/scripts/check.py test
 
   audit:
     name: Dependency audit

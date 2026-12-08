@@ -21,7 +21,8 @@ the blueprint's prose.
 
 Not included yet: documentation deployment and the release/publishing
 workflows, the remaining repository checks (file hygiene, Markdown formatting,
-ShellCheck, source headers), and the foundation blueprint's harness files.
+`check-jsonschema`, ShellCheck, source headers), the dependency-update
+configuration, and the foundation blueprint's harness files.
 
 The blueprint repository's CI runs this project's completion gate, package
 validation, and dependency-floor tests, so the reference cannot drift silently.
