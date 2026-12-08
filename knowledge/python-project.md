@@ -132,6 +132,15 @@ sources:
   - id: github-concurrency
     resource: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency
     title: GitHub Actions concurrency
+  - id: uv-export
+    resource: https://docs.astral.sh/uv/concepts/projects/export/
+    title: uv lockfile export
+  - id: pip-audit
+    resource: https://github.com/pypa/pip-audit
+    title: pip-audit
+  - id: actionlint
+    resource: https://github.com/rhysd/actionlint
+    title: actionlint
   - id: twine-changelog
     resource: https://twine.readthedocs.io/en/stable/changelog.html
     title: Twine changelog
@@ -177,7 +186,7 @@ them.
 | Concern | Default |
 | --- | --- |
 | Packaging | Hatchling; one typed import package under `src/` |
-| Environment | uv; committed `uv.lock`; explicit `dev` and `docs` groups |
+| Environment | uv; committed `uv.lock`; explicit `dev`, `test`, and `docs` groups |
 | Python | Start within two minor releases of the latest stable Python ([rule](#environments-and-compatibility)); declare and test the actual supported range |
 | Style | Ruff for lint, import ordering, and formatting; 100 columns; Google-style docstrings |
 | Typing | The `all` profile as the blocking gate: `compatible` (mypy, Pyright) plus `exhaustive` (Zuban, Pyrefly, ty) |
@@ -187,6 +196,11 @@ them.
 | CI | GitHub Actions; Linux and Windows correctness tests |
 | History | Maintained changelog; Conventional Commits optional |
 | License | BSD-3-Clause when appropriate for the project's ownership and distribution policy |
+
+A working [reference project](references/python-project/README.md) implements
+this profile: configuration, shared commands, hooks, and CI. Start from it
+rather than transcribing settings from this document; this repository's CI
+runs its checks.
 
 Five type checkers and a 95% threshold are policy choices, not prerequisites
 for Python packaging. Adopt this profile deliberately; document a different
@@ -335,8 +349,13 @@ silently return a plausible release version from an uninstalled source tree.
 
 Put runtime requirements in `project.dependencies`, consumer-installable
 features in `[project.optional-dependencies]`, and checkout tooling in
-`[dependency-groups]`. Keep heavy optional test integrations in separate groups.
-Set `[tool.uv].default-groups = ["dev"]` explicitly.
+`[dependency-groups]`. Put the test runner and test-only plugins in a `test`
+group that `dev` includes with `{ include-group = "test" }`, so the tests can
+be installed without linters and type checkers. Keep heavy optional test
+integrations in separate groups. Set `[tool.uv].default-groups = ["dev"]`
+explicitly, and declare the minimum supported uv as a lower bound in
+`[tool.uv].required-version` so an older uv fails instead of misreading the
+project; the version pinned in CI remains the tested one.
 
 Maintain three separate declarations: `requires-python` for consumers,
 `.python-version` for the default development interpreter, and the CI matrix
@@ -374,6 +393,14 @@ the development groups or modifying the normal lock. Take the direct test-tool
 versions from `uv.lock`, constraining the tested direct runtime
 dependencies to the selected minima so the tools cannot silently upgrade them.
 If these requirements conflict, adjust the test harness or the declared floor.
+Pin only the direct test tools: pinning their locked transitive dependencies
+as well conflicts with every runtime floor they share. Do not build this
+environment with `uv sync --resolution`, which re-locks the project. The
+reference [`test_minimum.py`](references/python-project/dev/scripts/test_minimum.py)
+compiles the direct runtime requirements with `uv pip compile --no-deps
+--resolution lowest-direct`, then installs them, constrained to those minima,
+together with the pinned test tools in one resolution inside a temporary
+environment.
 This checks direct dependency floors, not every possible combination of
 transitive dependencies. Test published extras and meaningful optional
 integrations separately. See [uv resolution strategies](https://docs.astral.sh/uv/concepts/resolution/#resolution-strategy).
@@ -402,7 +429,9 @@ Implement the following interfaces:
 | `docs` | Zensical strict build using the docs dependency group |
 | `check` | `lint`, `type`, `coverage`, and `docs`; no autofixing |
 | `package` | Shared build, archive, metadata, and installed-artifact checks; no publishing or release-tag requirement |
+| `audit` | Known-vulnerability audit of the locked dependencies; needs network access |
 | `fmt` | Explicitly requested source and prose fixes and formatting |
+| `quick` | Inner-loop composition of `lint`, `type --profile compatible`, and `test`; defines no checks of its own |
 
 The local completion gate is `dev/scripts/check.py check`: all four validation
 subcommands above must pass. The full required CI set also includes `package`,
@@ -469,7 +498,9 @@ through the shared runner, with their Python dependencies in the locked dev
 group. Check configuration schemas with `validate-pyproject` and
 `check-jsonschema` for GitHub workflows and the selected dependency updater.
 Run ShellCheck over maintained shell scripts, including the foundation's
-hidden scripts, and Zizmor over workflows. Lock their Python-distributed
+hidden scripts, and Zizmor and actionlint over workflows: schema validation
+does not catch invalid expressions or references to undefined jobs and matrix
+values. Lock their Python-distributed
 runners in the dev group where supported, otherwise pin the executable
 separately and document how contributors obtain it.
 
@@ -643,7 +674,9 @@ exclude platform code to preserve a single-platform score. See
 [coverage data paths](https://coverage.readthedocs.io/en/latest/config.html#run-relative-files).
 
 Test architecture or documentation contracts where drift would matter. Ensure
-examples run. An editable checkout test run does not establish that a wheel
+examples run: a test executed by `test` runs every file under `examples/` in a
+temporary directory with a timeout and asserts its exit code and selected
+output. An editable checkout test run does not establish that a wheel
 contains required files or declares every runtime dependency; release
 verification must exercise installed artifacts separately.
 
@@ -716,6 +749,16 @@ Configure Dependabot or Renovate for reviewed updates to Actions, Python
 dependencies and `uv.lock`, and external hooks when present. Group related
 updates and require the normal CI checks. Choose a regular schedule and record
 how the lock is refreshed; local hooks use the versions from that lock.
+
+Updates do not report vulnerabilities in the versions already locked. Run
+`dev/scripts/check.py audit` on a schedule and on integration-branch pushes:
+it exports the lock with `uv export` and audits the result with pip-audit,
+which does not read `uv.lock` itself. Any advisory fails the audit unless it
+is listed as a reviewed, explained ignore; pip-audit has no severity filter.
+Keep the audit out of the required PR checks, since new advisories are
+unrelated to the change under review, but require a passing audit of the
+release commit. uv's own `uv audit` is an alternative once it leaves preview.
+See [pip-audit](https://github.com/pypa/pip-audit) and [uv export](https://docs.astral.sh/uv/concepts/projects/export/).
 
 Only trusted integration-branch runs deploy documentation. If deployment
 follows another workflow, use the exact verified commit or artifact, not the
@@ -827,6 +870,8 @@ supported and document any repository/environment setup required for release.
 - [ ] Place coverage settings in their correct tables, review the exclusion list and pragmas, confirm the gate fails on a deliberately uncovered line, and produce reports when tests or the threshold fail. ([coverage](#tests-and-coverage))
 - [ ] Keep tests hermetic: no network by default, files under `tmp_path`, order-independent. ([tests](#tests-and-coverage))
 - [ ] Declare read-only default workflow permissions; cache only in validation jobs; serialize the publishing job. ([CI](#continuous-integration-and-maintenance), [release](#release-and-artifact-validation))
+- [ ] Schedule the dependency audit and require it for releases; keep its ignore list reviewed. ([CI](#continuous-integration-and-maintenance))
+- [ ] Run every example from the test suite. ([tests](#tests-and-coverage))
 - [ ] Configure documentation deployment and release verification/publication. ([release](#release-and-artifact-validation))
 - [ ] Assert archive contents and `Metadata-Version`, and install both wheel and sdist, including promised extras, independently outside the checkout before release. ([release](#release-and-artifact-validation))
 - [ ] Separate artifact validation from privileged publishing; configure SHA pins, environment-bound trusted publishers, and secure account recovery. ([release](#release-and-artifact-validation))

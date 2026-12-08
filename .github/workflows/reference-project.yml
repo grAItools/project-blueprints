@@ -1,0 +1,40 @@
+# Runs the Python reference project's own checks so it cannot drift from the blueprint.
+name: Reference project
+
+on:
+  pull_request:
+    paths:
+      - knowledge/references/python-project/**
+      - .github/workflows/reference-project.yml
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reference-project-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: knowledge/references/python-project
+
+jobs:
+  check:
+    name: ${{ matrix.command }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        command: [check, package, test-minimum]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.3"
+          enable-cache: true
+      - run: uv sync --locked --group docs
+      - run: uv run --locked --group docs python dev/scripts/check.py ${{ matrix.command }}

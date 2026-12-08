@@ -1,0 +1,140 @@
+# Reference configuration for the Python Project Repository Blueprint.
+# Section markers (§N) point into knowledge/python-project.md.
+
+# §4 Metadata and distribution contents
+[build-system]
+requires = ["hatchling>=1.32"]
+build-backend = "hatchling.build"
+
+[project]
+name = "project-name"
+version = "0.1.0"
+description = "Reference project for the Python project blueprint."
+readme = "README.md"
+requires-python = ">=3.13"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+classifiers = [
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Typing :: Typed",
+]
+dependencies = ["packaging>=24.2"]
+
+[project.scripts]
+project-name = "project_name.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/project_name"]
+core-metadata-version = "2.5"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "pyproject.toml", "README.md", "LICENSE"]
+core-metadata-version = "2.5"
+
+# §4 Environments and compatibility
+[dependency-groups]
+test = ["coverage>=7.10", "pytest>=9"]
+dev = [
+    { include-group = "test" },
+    "actionlint-py",
+    "codespell",
+    "mypy",
+    "packaging>=26.0",
+    "pip-audit",
+    "prek",
+    "pyrefly",
+    "pyright[nodejs]",
+    "ruff",
+    "twine>=7",
+    "ty",
+    "validate-pyproject",
+    "zizmor",
+    "zuban",
+]
+docs = ["zensical"]
+
+[tool.uv]
+default-groups = ["dev"]
+required-version = ">=0.13"
+build-constraint-dependencies = ["hatchling==1.33.0"]
+
+# §6 Python linting and typing
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+# Starter set; extend or narrow deliberately and record it in dev/CONTRIBUTING.md.
+select = ["B", "D", "E", "F", "I", "RUF", "S", "UP", "W"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "S101", "S603"]
+"examples/**" = ["D"]
+"dev/scripts/**" = ["S603"]
+
+# `compatible` profile: package source and maintained utilities.
+[tool.mypy]
+strict = true
+python_version = "3.13"
+files = ["src", "dev/scripts"]
+warn_unused_ignores = true
+
+[tool.pyright]
+typeCheckingMode = "standard"
+pythonVersion = "3.13"
+include = ["src", "dev/scripts"]
+enableTypeIgnoreComments = false
+reportUnnecessaryTypeIgnoreComment = true
+
+# `exhaustive` profile: the same scope plus maintained tests.
+[tool.zuban]
+mode = "default"
+python_version = "3.13"
+files = ["src", "dev/scripts", "tests"]
+
+[tool.pyrefly]
+project-includes = ["src", "dev/scripts", "tests"]
+python-version = "3.13"
+
+[tool.ty.environment]
+python-version = "3.13"
+
+[tool.ty.src]
+include = ["src", "dev/scripts", "tests"]
+
+[tool.ty.analysis]
+respect-type-ignore-comments = false
+
+# §6 Tests and coverage
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+strict = true
+addopts = ["-ra"]
+filterwarnings = ["error"]
+log_level = "INFO"
+markers = ["network: test needs network access; deselected by default"]
+
+[tool.coverage.run]
+source = ["project_name"]
+branch = true
+relative_files = true
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "@overload",
+    "raise NotImplementedError",
+    "class .*\\bProtocol\\):",
+    "^\\s*\\.\\.\\.\\s*$",
+]
+
+[tool.codespell]
+skip = "uv.lock,site,dist,htmlcov"

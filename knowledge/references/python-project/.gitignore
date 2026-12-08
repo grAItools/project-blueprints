@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+dist/
+site/
+htmlcov/
+.coverage
+coverage.xml
+.cache/
+.*_cache/
