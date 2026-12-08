@@ -108,7 +108,11 @@ def tag(name: str) -> int:
     errors = []
     if name != f"v{VERSION}":
         errors.append(f"tag {name} does not match project.version {VERSION}")
-    if not git("tag", "--list", name):
+    exists = subprocess.run(
+        ["git", "show-ref", "--verify", "--quiet", f"refs/tags/{name}"],  # noqa: S607
+        cwd=ROOT, check=False,
+    )  # fmt: skip
+    if exists.returncode:
         errors.append(f"tag {name} does not exist")
     elif git("rev-parse", f"{name}^{{commit}}") != git("rev-parse", "HEAD"):
         errors.append(f"HEAD is not the commit tagged {name}")
