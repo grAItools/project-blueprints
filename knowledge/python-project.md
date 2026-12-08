@@ -257,7 +257,7 @@ project-name/
 ├── dev/                             # Development documentation and tooling
 │   ├── CONTRIBUTING.md              # Contributor workflow; authoritative copy
 │   ├── docs/                        # Development documentation, for people and agents
-│   │   ├── architecture.md          # Internal design and its rationale
+│   │   ├── architecture.md          # Internal design
 │   │   └── ...                      # Decision records, procedures, notes as needed
 │   └── scripts/
 │       ├── check.py                 # Shared validation and formatting commands
@@ -275,20 +275,20 @@ project-name/
     └── release-notes/               # Optional curated per-version summaries
 ```
 
-The tree shows the Python development stack. The two documentation folders
-have different readers. `docs/` holds user documentation only, and everything
-in it is published. `dev/docs/` holds development documentation for
-contributors, human and agent alike, and is never published with the site.
-Group development documentation and tooling under `dev/`: the contributor
-instructions in `dev/CONTRIBUTING.md`, which is the entry point, the longer
-pages they link to in `dev/docs/`, and developer utilities in `dev/scripts/`.
-Keep workflow-specific orchestration in
+The tree shows the Python development stack. `docs/` is the user
+documentation and the source of the published site. Group development
+documentation and tooling under `dev/`: the contributor instructions in
+`dev/CONTRIBUTING.md`, development documentation in `dev/docs/`, and
+developer utilities in `dev/scripts/`. The
+[documentation policy](#documentation-and-contributor-policy) decides which
+folder a page belongs in. Keep workflow-specific orchestration in
 `.github/workflows/`. The repository root holds only what consumers and tools
 expect there. GitHub surfaces contributing guidelines and security policies
 only from the root, `.github/`, or `docs/`: keep the full `SECURITY.md` in
 `.github/`, because vulnerability reporters need it where the host displays
 it, and give `.github/CONTRIBUTING.md` a short pointer with a relative link,
-`../dev/CONTRIBUTING.md`. See
+`../dev/CONTRIBUTING.md`. Do not put these files in `docs/`, which would
+publish them with the user documentation. See
 [community health file locations](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file).
 Git does not retain empty directories: use placeholders only where a directory
 must survive cloning.
@@ -466,7 +466,8 @@ environment; pin any separately downloaded hook environments too. Use local
 documentation builds belong to the completion gate.
 
 Keep tool scope and exclusions in `pyproject.toml`, including `dev/scripts/`,
-the Markdown under `dev/`, and maintained utilities under hidden directories. Whole-project hooks use
+the Markdown under `docs/` and `dev/`, and maintained utilities under hidden
+directories. Whole-project hooks use
 `pass_filenames: false`; changing a configuration file must trigger the checks
 it affects. Use `always_run: true` for checks that must notice deletions or
 configuration-only changes. Merge this stack's hooks with the foundation
@@ -691,21 +692,29 @@ verification must exercise installed artifacts separately.
 ### Documentation and contributor policy
 
 Keep the README focused on purpose, installation, one working example, and
-links. Put user documentation in `docs/`: usage, public API, configuration,
-limitations, and whatever explanation of how the package works its users
-need. Put development documentation in `dev/docs/`: internal architecture,
-design decisions and their rationale, and maintenance procedures. Give each
-topic one home and link across rather than copying; a page belongs in
-`docs/` only if a user who never opens the source needs it.
-`dev/CONTRIBUTING.md` owns the contributor workflow, tool prerequisites,
-support matrix, completion gate, and release procedure, and links to the
-pages in `dev/docs/`. Build Zensical with strict warning handling.
+links. The two documentation folders are separated by reader:
+
+- `docs/` is for people who use the package: usage, public API,
+  configuration, limitations, and the concepts needed to use it well.
+  Everything in it is published with the site.
+- `dev/docs/` is for people and agents who change the package: internal
+  architecture, decision records, and maintenance procedures. It is not part
+  of the published site.
+
+A page that serves someone who never opens the source goes in `docs/`;
+anything else goes in `dev/docs/`. Give each topic one home and link across
+rather than copying. `dev/CONTRIBUTING.md` is the entry point for
+contributors: it owns the contributor workflow, tool prerequisites, support
+matrix, completion gate, and release procedure, and it links to `dev/docs/`
+for anything that outgrows a short section. Build Zensical with strict
+warning handling.
 
 Consider the [Diátaxis framework](https://diataxis.fr/) for organizing user
 documentation: tutorials guide learning, how-to guides address specific tasks,
-reference describes APIs and configuration, and explanation develops concepts
-and design rationale. Use these distinctions to shape pages and navigation as
-the documentation grows, without requiring a fixed directory structure.
+reference describes APIs and configuration, and explanation develops the
+concepts users need. Rationale for the internal design belongs in `dev/docs/`.
+Use these distinctions to shape pages and navigation as the documentation
+grows, without requiring a fixed directory structure within `docs/`.
 
 The API page may be handwritten; update it alongside public behavior and
 cross-check its names and examples against the package. Automated extraction
@@ -716,9 +725,9 @@ justify it. See the guide's [documentation options](https://learn.scientific-pyt
 Keep the foundation blueprint's project instructions concise
 and link to `dev/CONTRIBUTING.md`, the pages in `dev/docs/`, and the shared
 commands for authoritative details rather than maintaining a second command
-reference or a separate set of notes for agents: `AGENTS.md` stays at the
-root, where harnesses discover it, and people and agents read the same
-development pages.
+reference. Do not keep a separate set of development notes for agents:
+`AGENTS.md` stays at the root, where harnesses discover it, and people and
+agents read the same pages in `dev/docs/`.
 
 Keep `.github/SECURITY.md` brief: supported release lines and a private vulnerability
 reporting channel monitored by the maintainer. Use two-factor authentication

@@ -21,9 +21,10 @@ Python/platform matrix.
 
 ## Development documentation
 
-Longer development pages live in `dev/docs/`, starting with the
-[architecture](docs/architecture.md). User documentation lives in `docs/` and
-is the only documentation published with the site.
+Longer development pages live in `dev/docs/`, starting with
+[`dev/docs/architecture.md`](docs/architecture.md). User documentation lives
+in the top-level `docs/` folder and is the only documentation published with
+the site.
 
 ## Support matrix and profile
 
