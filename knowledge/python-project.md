@@ -199,8 +199,8 @@ developer utilities in `dev/scripts/`. Keep workflow-specific orchestration in
 expect there. GitHub surfaces contributing guidelines and security policies
 only from the root, `.github/`, or `docs/`: keep the full `SECURITY.md` in
 `.github/`, because vulnerability reporters need it where the host displays
-it, and give `.github/CONTRIBUTING.md` a short pointer to
-`dev/CONTRIBUTING.md`. See [community health file locations](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file).
+it, and give `.github/CONTRIBUTING.md` a short pointer with a relative link,
+`../dev/CONTRIBUTING.md`. See [community health file locations](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file).
 Git does not retain empty directories: use placeholders only where a directory
 must survive cloning.
 
@@ -348,8 +348,8 @@ environment; pin any separately downloaded hook environments too. Use local
 `uv run --locked`. The default commit-time checks are `lint` and `type`;
 tests, coverage, and documentation builds belong to the completion gate.
 
-Keep tool scope and exclusions in `pyproject.toml`, including maintained
-utilities under hidden directories. Whole-project hooks use
+Keep tool scope and exclusions in `pyproject.toml`, including `dev/scripts/`,
+the Markdown under `dev/`, and maintained utilities under hidden directories. Whole-project hooks use
 `pass_filenames: false`; changing a configuration file must trigger the checks
 it affects. Use `always_run: true` for checks that must notice deletions or
 configuration-only changes. Merge this stack's hooks with the foundation
@@ -534,8 +534,8 @@ Keep `.github/SECURITY.md` brief: supported release lines and a private vulnerab
 reporting channel monitored by the maintainer. Use two-factor authentication
 on project services and keep account recovery instructions and recovery codes
 in a secure location outside the repository. State the policy for AI-assisted
-contributions in a short section of `dev/CONTRIBUTING.md` rather than a
-separate file: disclosure, human responsibility for submitted work, and
+contributions in a short section of `dev/CONTRIBUTING.md`, headed
+`## AI-assisted contributions`, rather than a separate file: disclosure, human responsibility for submitted work, and
 expectations for review responses. Link the security policy from contributor
 instructions and link that section from `AGENTS.md`; the harness adapters do
 not replace contributor policy.
