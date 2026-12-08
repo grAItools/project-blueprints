@@ -283,9 +283,9 @@ and runtime dependencies in `[project]` and its subtables. Set
 `[tool.hatch.build.targets.wheel].packages = ["src/project_name"]`.
 Target core metadata 2.5, the version current Hatchling emits by default and
 which adds the import-name fields, and state it explicitly rather than relying
-on a backend default, which has changed between Hatchling releases. Installers
-only warn about a newer minor metadata version; a project whose consumers use
-tooling that rejects 2.5 records 2.4 as a profile deviation.
+on a backend default, which has changed between Hatchling releases. A project
+whose consumers use tooling that rejects 2.5 records 2.4 as a profile
+deviation.
 Configure it as follows: set
 `core-metadata-version = "2.5"` under both
 `[tool.hatch.build.targets.wheel]` and `[tool.hatch.build.targets.sdist]`.
@@ -625,7 +625,7 @@ replaces them. List only documented categories of code that cannot
 meaningfully execute, each anchored to the start of its statement so that it
 cannot match longer names, comments, or strings. Require coverage.py 7.10 or
 newer, whose defaults already exclude `if TYPE_CHECKING:` blocks and lines
-holding only `...`. Treat `# pragma: no cover` like a type suppression: narrow,
+holding only `...`; state that floor in the dependency group. Treat `# pragma: no cover` like a type suppression: narrow,
 explained, never file-wide, and reviewed together with the exclusion list
 whenever the gate is reviewed. Verify once that the gate fails on a
 deliberately uncovered line. See [coverage exclusions](https://coverage.readthedocs.io/en/latest/excluding.html). Produce
