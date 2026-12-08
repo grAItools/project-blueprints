@@ -108,7 +108,9 @@ def tag(name: str) -> int:
     errors = []
     if name != f"v{VERSION}":
         errors.append(f"tag {name} does not match project.version {VERSION}")
-    if git("rev-parse", f"{name}^{{commit}}") != git("rev-parse", "HEAD"):
+    if not git("tag", "--list", name):
+        errors.append(f"tag {name} does not exist")
+    elif git("rev-parse", f"{name}^{{commit}}") != git("rev-parse", "HEAD"):
         errors.append(f"HEAD is not the commit tagged {name}")
     changelog = ROOT / "CHANGELOG.md"
     heading = re.compile(rf"^## {re.escape(VERSION)}(?:\s|$)", re.MULTILINE)

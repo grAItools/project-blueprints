@@ -5,15 +5,13 @@ its declared runtime dependencies. The assertions use the standard library
 only, so that test tools cannot mask a missing runtime requirement.
 """
 
-import re
 import shlex
 import subprocess
 import sys
 import tempfile
-import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+from _project import ROOT, minimum_python
 
 ASSERTIONS = """
 import importlib.metadata, importlib.resources, pathlib, sys
@@ -24,15 +22,6 @@ assert importlib.metadata.version("project-name") == sys.argv[2]
 assert importlib.resources.files("project_name").joinpath("py.typed").is_file()
 assert project_name.normalize("Project_Name") == "project-name"
 """
-
-
-def minimum_python() -> str:
-    """Return the lowest Python version that ``requires-python`` allows."""
-    requires = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["requires-python"]
-    match = re.fullmatch(r">=\s*(\d+\.\d+)", requires.strip())
-    if match is None:
-        sys.exit(f"expected requires-python of the form '>=X.Y', found {requires!r}")
-    return match.group(1)
 
 
 def run(*command: str, cwd: Path) -> str:

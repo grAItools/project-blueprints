@@ -27,7 +27,7 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[2]
+from _project import ROOT, minimum_python
 
 
 def run(*command: str) -> None:
@@ -36,15 +36,6 @@ def run(*command: str) -> None:
     result = subprocess.run(command, cwd=ROOT, check=False)
     if result.returncode:
         sys.exit(result.returncode)
-
-
-def minimum_python() -> str:
-    """Return the lowest Python version that ``requires-python`` allows."""
-    requires = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["requires-python"]
-    match = re.fullmatch(r">=\s*(\d+\.\d+)", requires.strip())
-    if match is None:
-        sys.exit(f"expected requires-python of the form '>=X.Y', found {requires!r}")
-    return match.group(1)
 
 
 def normalized(name: str) -> str:

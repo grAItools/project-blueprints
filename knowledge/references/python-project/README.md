@@ -14,6 +14,7 @@ the blueprint's prose.
 | `dev/scripts/check.py` | §5 the command owner and its subcommands |
 | `dev/scripts/test_minimum.py` | §4 runtime dependency floors |
 | `dev/scripts/release.py`, `dev/scripts/package_smoke.py` | §7 release and artifact validation |
+| `dev/scripts/_project.py` | Project facts the scripts share |
 | `.pre-commit-config.yaml` | §5 hooks |
 | `.github/workflows/ci.yml` | §7 continuous integration |
 | `dev/CONTRIBUTING.md`, `.github/` | §3 and §7 contributor and security policy |
