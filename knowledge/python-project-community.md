@@ -165,8 +165,8 @@ release jobs by reusing the baseline's package validation entry point.
 
 Document release roles, steps, required permissions, support-line selection,
 rollback limitations, and incident response in `dev/docs/`, linked from the
-contributor instructions.
-Keep release notes and migration guidance useful to downstream maintainers.
+contributor instructions. Keep release notes and migration guidance useful
+to downstream maintainers.
 An intentional release trigger identifies the exact verified commit and
 artifacts; all baseline validation and publishing protections still apply.
 
