@@ -557,9 +557,10 @@ suppressing every rule on the line, whatever foreign code it names. Enable
 unused-ignore reporting where available, including
 `reportUnnecessaryTypeIgnoreComment` for Pyright and `unused-ignore-comment`
 for ty. See [ty suppression](https://docs.astral.sh/ty/suppression/) and its
-[configuration reference](https://docs.astral.sh/ty/reference/configuration/). Inspect the unsuppressed diagnostics before adding a shared ignore,
-then rerun all adopted checkers for regressions; a passing rerun cannot prove
-that the comment has hidden no other diagnostic. See
+[configuration reference](https://docs.astral.sh/ty/reference/configuration/).
+Inspect the unsuppressed diagnostics before adding a shared ignore, then rerun
+all adopted checkers for regressions; a passing rerun cannot prove that the
+comment has hidden no other diagnostic. See
 [Pyright configuration](https://github.com/microsoft/pyright/blob/main/docs/configuration.md).
 
 ### Tests and coverage
@@ -724,7 +725,9 @@ or publishing permissions only to the relevant jobs: declare
 example with `id-token: write`, per job. Cache uv downloads in validation jobs
 only, for example with the cache option of `astral-sh/setup-uv`; release
 builds and publishing jobs restore no caches. Disable that option explicitly
-in those jobs rather than relying on its event-dependent default. See [token permissions](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token). Pin external actions to
+in those jobs rather than relying on its event-dependent default. See
+[token permissions](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token).
+Pin external actions to
 verified full commit SHAs with readable version comments, and pin tools.
 Maintain those pins through reviewed updates. Never run untrusted PR code
 with publishing credentials or a privileged `pull_request_target` checkout.
@@ -751,7 +754,8 @@ An automated release follows this contract:
    tests runtime dependency availability nor substitutes for installation
    checks. A development lockfile alone does not pin every isolated build
    requirement. The required backend constraint covers Hatchling only; pin
-   or constrain any further build requirements as well. See [uv distribution builds](https://docs.astral.sh/uv/concepts/projects/build/)
+   or constrain any further build requirements as well. See
+   [uv distribution builds](https://docs.astral.sh/uv/concepts/projects/build/)
    and its [CLI reference](https://docs.astral.sh/uv/reference/cli/#uv-build).
 4. Validate the wheel and sdist against the archive policy. Install
    each independently into a fresh environment outside the checkout, with only
