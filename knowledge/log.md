@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-08
+* **Update**: Revised the [Python baseline](python-project.md) after a multi-agent review: explicit core metadata 2.5 with a constrained build backend, three typing profiles (`compatible`, `exhaustive`, `all`) adding ty, coverage tables and exclusion policy, hermetic-test defaults, named GitHub permission/cache/concurrency mechanisms, completed sources, and a section-linked checklist; aligned the [index](index.md) and [community extension](python-project-community.md).
 * **Update**: Grouped development documentation and tooling of the [Python baseline](python-project.md) under `dev/` (`dev/CONTRIBUTING.md`, `dev/scripts/`), moved `SECURITY.md` to `.github/`, and replaced the separate `AI_POLICY.md` with a section of the contributor instructions; aligned the [community extension](python-project-community.md).
 
 ## 2026-11-09

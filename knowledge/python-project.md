@@ -19,7 +19,7 @@ sources:
     resource: https://docs.astral.sh/uv/concepts/resolution/#resolution-strategy
     title: uv resolution strategies
   - id: hatchling-history
-    resource: https://hatch.pypa.io/latest/history/hatchling/#1270-2024-11-26
+    resource: https://hatch.pypa.io/latest/history/hatchling/
     title: Hatchling release history
   - id: hatch-file-selection
     resource: https://hatch.pypa.io/latest/config/build/#file-selection
@@ -66,8 +66,74 @@ sources:
   - id: github-community-health-files
     resource: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file
     title: GitHub community health file locations
+  - id: hatch-wheel-builder
+    resource: https://hatch.pypa.io/latest/plugins/builder/wheel/
+    title: Hatch wheel builder options
+  - id: core-metadata-spec
+    resource: https://packaging.python.org/en/latest/specifications/core-metadata/
+    title: Core metadata specification
+  - id: packaging-changelog
+    resource: https://packaging.pypa.io/en/stable/changelog.html
+    title: packaging changelog
+  - id: uv-settings
+    resource: https://docs.astral.sh/uv/reference/settings/
+    title: uv settings reference
+  - id: ruff
+    resource: https://docs.astral.sh/ruff/
+    title: Ruff documentation
+  - id: mypy
+    resource: https://mypy.readthedocs.io/en/stable/
+    title: mypy documentation
+  - id: zuban-usage
+    resource: https://docs.zubanls.com/en/latest/usage.html
+    title: Zuban usage and modes
+  - id: pyrefly-configuration
+    resource: https://pyrefly.org/en/docs/configuration/
+    title: Pyrefly configuration
+  - id: ty-suppression
+    resource: https://docs.astral.sh/ty/suppression/
+    title: ty suppression comments
+  - id: ty-configuration
+    resource: https://docs.astral.sh/ty/reference/configuration/
+    title: ty configuration reference
+  - id: pytest-configuration
+    resource: https://docs.pytest.org/en/stable/reference/customize.html
+    title: pytest configuration
+  - id: coverage-excluding
+    resource: https://coverage.readthedocs.io/en/latest/excluding.html
+    title: Coverage exclusions
+  - id: prek
+    resource: https://github.com/j178/prek
+    title: prek
+  - id: zensical
+    resource: https://zensical.org/docs/
+    title: Zensical documentation
+  - id: validate-pyproject
+    resource: https://validate-pyproject.readthedocs.io/
+    title: validate-pyproject
+  - id: check-jsonschema
+    resource: https://github.com/python-jsonschema/check-jsonschema
+    title: check-jsonschema
+  - id: zizmor
+    resource: https://github.com/zizmorcore/zizmor
+    title: Zizmor
+  - id: shellcheck
+    resource: https://www.shellcheck.net/
+    title: ShellCheck
+  - id: codespell
+    resource: https://github.com/codespell-project/codespell
+    title: codespell
+  - id: setup-uv
+    resource: https://github.com/astral-sh/setup-uv
+    title: setup-uv action
+  - id: github-token-permissions
+    resource: https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication
+    title: GitHub token permissions
+  - id: github-concurrency
+    resource: https://docs.github.com/en/actions/using-jobs/using-concurrency
+    title: GitHub Actions concurrency
   - id: twine-changelog
-    resource: https://twine.readthedocs.io/en/stable/changelog.html#twine-6-1-0-2025-01-17
+    resource: https://twine.readthedocs.io/en/stable/changelog.html
     title: Twine changelog
 ---
 # Python Project Repository Blueprint
@@ -81,8 +147,8 @@ which defines shared instructions, skills, and harness configuration. It adds
 the Python stack and workflow.
 
 Use this baseline for solo maintainers and small teams that want strong
-automated checks with little coordination overhead. The four-checker typing
-profile and coverage gate remain deliberate technical commitments.
+automated checks with little coordination overhead. The `all` typing profile
+and coverage gate remain deliberate technical commitments.
 
 ## 1. Design principles
 
@@ -112,9 +178,9 @@ them.
 | --- | --- |
 | Packaging | Hatchling; one typed import package under `src/` |
 | Environment | uv; committed `uv.lock`; explicit `dev` and `docs` groups |
-| Python | Start no more than two minor releases behind the latest stable Python; declare and test the actual supported range |
+| Python | Start within two minor releases of the latest stable Python ([rule](#environments-and-compatibility)); declare and test the actual supported range |
 | Style | Ruff for lint, import ordering, and formatting; 100 columns; Google-style docstrings |
-| Typing | mypy, Pyright, Zuban, and Pyrefly as blocking checks |
+| Typing | The `all` profile as the blocking gate: `compatible` (mypy, Pyright) plus `exhaustive` (Zuban, Pyrefly, ty) |
 | Tests | pytest and coverage.py; branch measurement; 95% combined coverage gate |
 | Hooks | prek using the pre-commit configuration format |
 | Docs | Markdown and Zensical; strict builds |
@@ -122,10 +188,12 @@ them.
 | History | Maintained changelog; Conventional Commits optional |
 | License | BSD-3-Clause when appropriate for the project's ownership and distribution policy |
 
-Four type checkers and a 95% threshold are policy choices, not prerequisites
+Five type checkers and a 95% threshold are policy choices, not prerequisites
 for Python packaging. Adopt this profile deliberately; document a different
-checker set or coverage target when justified. Never quietly weaken an adopted
-gate to accommodate a failing change. Select macOS and other platform jobs
+typing profile or coverage target when justified. A recorded deviation states
+the adopted typing profile or checker set, the coverage target, the rationale,
+and a review date. Never quietly weaken an adopted gate to accommodate a
+failing change. Select macOS and other platform jobs
 when they are part of the support promise. Compiled extensions require an
 additional platform-wheel and native-toolchain design beyond this pure-Python
 baseline.
@@ -213,9 +281,17 @@ Define the Hatchling backend in `[build-system]`. Put the distribution name,
 version, description, README, Python requirement, license, classifiers, URLs,
 and runtime dependencies in `[project]` and its subtables. Set
 `[tool.hatch.build.targets.wheel].packages = ["src/project_name"]`.
-Require `hatchling>=1.27` in `build-system.requires` so the baseline uses modern
-license metadata and core metadata 2.4 by default. Keep build constraints
-compatible with this floor. See the [Hatchling release history](https://hatch.pypa.io/latest/history/hatchling/#1270-2024-11-26).
+Target core metadata 2.5 and state it explicitly rather than relying on a
+backend default, which has changed between Hatchling releases: set
+`core-metadata-version = "2.5"` under both
+`[tool.hatch.build.targets.wheel]` and `[tool.hatch.build.targets.sdist]`.
+Require `hatchling>=1.32` in `build-system.requires`. An isolated build
+resolves the backend independently of `uv.lock`: constrain it to the tested
+release with `[tool.uv].build-constraint-dependencies`, keeping the constraint
+compatible with that floor and updating it through reviewed changes. See the
+[Hatchling release history](https://hatch.pypa.io/latest/history/hatchling/),
+the [wheel builder options](https://hatch.pypa.io/latest/plugins/builder/wheel/),
+and the [uv settings reference](https://docs.astral.sh/uv/reference/settings/).
 Use an SPDX license expression, such as `license = "BSD-3-Clause"`, and
 `license-files = ["LICENSE"]`; omit deprecated `License ::` classifiers.
 
@@ -315,7 +391,7 @@ Implement the following interfaces:
 | Subcommand of `dev/scripts/check.py` | Responsibility |
 | --- | --- |
 | `lint` | Ruff and repository/configuration checks below; adopted source-header check |
-| `type` | Every adopted type checker over its configured project scope |
+| `type` | The selected typing profile over each checker's configured scope: `--profile compatible`, `exhaustive`, or `all` (default) |
 | `test` | pytest without coverage |
 | `test-minimum` | Disposable runtime-dependency-floor environment and tests described in the compatibility contract |
 | `coverage` | pytest under coverage.py; reports and the configured threshold |
@@ -346,8 +422,9 @@ stage. Every clone installs its own hooks. Pin uv in CI and document the
 required local version. Run Ruff and Python checkers from the locked project
 environment; pin any separately downloaded hook environments too. Use local
 `language: system` hooks whose entries call these shared commands through
-`uv run --locked`. The default commit-time checks are `lint` and `type`;
-tests, coverage, and documentation builds belong to the completion gate.
+`uv run --locked`. The default commit-time checks are `lint` and
+`type --profile compatible`; the `all` profile, tests, coverage, and
+documentation builds belong to the completion gate.
 
 Keep tool scope and exclusions in `pyproject.toml`, including `dev/scripts/`,
 the Markdown under `dev/`, and maintained utilities under hidden directories. Whole-project hooks use
@@ -365,8 +442,8 @@ do not depend on running the entire hook suite.
 miss untracked new files. The completion gate must discover maintained source
 directly as well. Run the configured hook suite once in a Linux CI job so local
 installation is not the only enforcement point. CI can distribute completion
-subcommands across jobs: when the hook job already runs the full `lint` and
-`type` scopes, separate jobs run `coverage` and `docs` without repeating them.
+subcommands across jobs: when the hook job already runs the full `lint`
+scope, separate jobs run `type`, `coverage`, and `docs` without repeating it.
 All those required jobs together satisfy the completion gate.
 The all-files run does not exercise `commit-msg` hooks. When Conventional
 Commits are adopted, enforce them separately in CI against PR commit messages,
@@ -424,13 +501,33 @@ module imports, absolute imports, and import-alias conventions where they help
 the public design; allow intentional facade re-exports. Do not assume Ruff
 proves that every imported symbol is a module.
 
-For the default four-checker profile, configure mypy in strict mode and Pyright
-in standard mode over package source and maintained utilities. Configure Zuban
-and Pyrefly to include maintained tests, relaxing test signature requirements
-where appropriate while checking their bodies. The wider pair covers tests
-without requiring annotations on every fixture-driven function; mypy and
-Pyright focus on the typed package and utilities. Give Zuban an explicit section
-when its scope differs from mypy's. Resolve each checker's interpreter from
+Group the type checkers into three profiles, selected with
+`type --profile`:
+
+| Profile | Checkers | Scope | Runs |
+| --- | --- | --- | --- |
+| `compatible` | mypy (strict), Pyright (standard) | Package source and maintained utilities | Commit hook |
+| `exhaustive` | Zuban, Pyrefly, ty | The `compatible` scope plus maintained tests | On request |
+| `all` | Both sets | Each checker's own scope | Completion gate and CI; blocking |
+
+`compatible` holds the checkers that consumers of a typed package run against
+it; `exhaustive` widens the net with independent implementations and covers
+the tests, relaxing test signature requirements where appropriate while
+checking their bodies, without requiring annotations on every fixture-driven
+function. The blocking gate is `all`. Commit hooks run `compatible` only, so
+test bodies are type-checked at the completion gate rather than at commit; a
+project may run `all` in its hook instead. A project that adopts a narrower
+gate records it as a profile deviation.
+
+Configure every checker explicitly; a successful run under an implicit
+configuration can differ between the command line, an editor, and CI. Set
+Zuban's `mode` in `[tool.zuban]`: under its language server or automatic mode
+selection, the presence of that table otherwise selects the default mode, and
+that of `[tool.mypy]` the mypy-compatible one. A `[tool.pyrefly]` table
+replaces Pyrefly's in-memory migration of mypy or Pyright settings, so state
+its `project-includes` and other settings in full. See [Zuban modes](https://docs.zubanls.com/en/latest/usage.html)
+and [Pyrefly configuration](https://pyrefly.org/en/docs/configuration/).
+Resolve each checker's interpreter from
 the active environment and explicitly set each checker's target Python version
 to the package minimum, including when its own execution interpreter is newer.
 Avoid hard-coded `.venv/bin/python` paths.
@@ -449,9 +546,14 @@ Use accurate annotations and narrowing, with narrow documented suppressions
 only at unavoidable boundaries. Standard `# type: ignore[code]` comments can
 affect multiple checkers; do not treat them as private to the checker that
 motivated them. Set Pyright's `enableTypeIgnoreComments = false` and use
-`# pyright: ignore[rule]` for Pyright-specific exceptions. Enable unused-ignore
-reporting where available, including `reportUnnecessaryTypeIgnoreComment` for
-Pyright. Inspect the unsuppressed diagnostics before adding a shared ignore,
+`# pyright: ignore[rule]` for Pyright-specific exceptions. Likewise set ty's
+`respect-type-ignore-comments = false` under `[tool.ty.analysis]` and use
+`# ty: ignore[rule]`: ty otherwise treats a `# type: ignore` comment as
+suppressing every rule on the line, whatever foreign code it names. Enable
+unused-ignore reporting where available, including
+`reportUnnecessaryTypeIgnoreComment` for Pyright and `unused-ignore-comment`
+for ty. See [ty suppression](https://docs.astral.sh/ty/suppression/) and its
+[configuration reference](https://docs.astral.sh/ty/reference/configuration/). Inspect the unsuppressed diagnostics before adding a shared ignore,
 then rerun all adopted checkers for regressions; a passing rerun cannot prove
 that the comment has hidden no other diagnostic. See
 [Pyright configuration](https://github.com/microsoft/pyright/blob/main/docs/configuration.md).
@@ -485,9 +587,43 @@ Use property, differential, corpus, and performance checks when the product's
 claims need them; keep expensive external checks scheduled or manually
 triggered and document when a change requires them before merging.
 
+Keep tests hermetic by default. Tests do not use the network unless a
+registered marker selects them, and the default run deselects that marker.
+Write files only under `tmp_path` and change process state through
+`monkeypatch`, never in the checkout or the user's home directory. Tests pass
+in any order; randomized ordering is an optional way to verify it.
+
 Configure coverage.py with the whole package as `source`, `branch = true`, and
-`fail_under = 95` for the default profile. This threshold combines statements
-and branches; it does not require 95% branch coverage independently. Produce
+`fail_under = 95` for the default profile, each in its own table: a threshold
+placed under `run` is ignored and the gate never fires.
+
+```toml
+[tool.coverage.run]
+source = ["project_name"]
+branch = true
+relative_files = true
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "@overload",
+    "raise NotImplementedError",
+    "class .*\\bProtocol\\):",
+    "^\\s*\\.\\.\\.\\s*$",
+]
+```
+
+This threshold combines statements
+and branches; it does not require 95% branch coverage independently.
+Extend coverage.py's default exclusions with `exclude_also`; `exclude_lines`
+replaces them. List only documented categories of code that cannot
+meaningfully execute, anchored narrowly enough that they cannot match ordinary
+statements. Treat `# pragma: no cover` like a type suppression: narrow,
+explained, never file-wide, and reviewed together with the exclusion list
+whenever the gate is reviewed. Verify once that the gate fails on a
+deliberately uncovered line. See [coverage exclusions](https://coverage.readthedocs.io/en/latest/excluding.html). Produce
 terminal, XML, and HTML reports even when tests or the threshold fail, while
 preserving the failing final result. Subprocess execution needs separate
 measurement configuration; do not count it implicitly.
@@ -578,7 +714,11 @@ how the lock is refreshed; local hooks use the versions from that lock.
 Only trusted integration-branch runs deploy documentation. If deployment
 follows another workflow, use the exact verified commit or artifact, not the
 branch's newer tip. Give validation read-only permissions and grant deployment
-or publishing permissions only to the relevant jobs. Pin external actions to
+or publishing permissions only to the relevant jobs: declare
+`permissions: contents: read` at the top of every workflow and elevate, for
+example with `id-token: write`, per job. Cache uv downloads in validation jobs
+only, for example with the cache option of `astral-sh/setup-uv`; release
+builds and publishing jobs restore no caches. See [token permissions](https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication). Pin external actions to
 verified full commit SHAs with readable version comments, and pin tools.
 Maintain those pins through reviewed updates. Never run untrusted PR code
 with publishing credentials or a privileged `pull_request_target` checkout.
@@ -618,9 +758,13 @@ An automated release follows this contract:
    Keep the smoke assertions standard-library-only apart from imports of the
    installed package and its declared dependencies; test tools must not mask
    missing runtime requirements. Validate distribution metadata and README
-   rendering with `twine check --strict`. Lock metadata-compatible tools in
-   the dev group: at least `twine>=6.1` and `packaging>=24.2` for Metadata 2.4.
-   See the [Twine changelog](https://twine.readthedocs.io/en/stable/changelog.html#twine-6-1-0-2025-01-17).
+   rendering with `twine check --strict`. Assert that the `Metadata-Version`
+   of every archive equals the declared core metadata version. Lock
+   metadata-compatible tools in the dev group: at least `twine>=7` and
+   `packaging>=26.0` for Metadata 2.5, and confirm that the pinned publishing
+   action bundles a compatible Twine. See the [Twine changelog](https://twine.readthedocs.io/en/stable/changelog.html),
+   the [packaging changelog](https://packaging.pypa.io/en/stable/changelog.html),
+   and the [core metadata specification](https://packaging.python.org/en/latest/specifications/core-metadata/).
 5. Retain those exact verified artifacts with a hash manifest. A separate
    publishing job creates the public GitHub release and, only if enabled,
    publishes to PyPI using those files. Use OIDC trusted publishing, binding
@@ -630,7 +774,11 @@ An automated release follows this contract:
    The job retrieves the verified artifacts and does not build, install, or
    import project code. Retain publisher-provided attestations when supported.
    Release builds and publishing jobs must not restore caches. Serialize all
-   publication triggers per version without cancelling an in-progress publish.
+   publication triggers per version without cancelling an in-progress publish:
+   give the publishing job a `concurrency` group keyed on the release ref with
+   `cancel-in-progress: false`. Scope the group to that job so validation
+   reruns are not queued behind it; the hash checks remain the safeguard. See
+   [concurrency](https://docs.github.com/en/actions/using-jobs/using-concurrency).
    Recover partial publication using the retained artifacts and only the failed
    steps, verifying already published files against their hashes; never rebuild,
    overwrite an existing tag, or replace an occupied version on retry.
@@ -652,17 +800,21 @@ supported and document any repository/environment setup required for release.
 
 ## 8. Acceptance checklist
 
-- [ ] Declare distribution/import names, Python/platform support, dependency floors, license, and profile deviations; verify the starting Python minimum is no more than two minor releases behind the latest stable release.
-- [ ] Create the `src/` package, public API, typed marker, and any CLI entry points.
-- [ ] Define metadata, explicit wheel/sdist contents, dependency groups, interpreter pin, and committed lock.
-- [ ] Implement shared check commands; configure Ruff, adopted type checkers, pytest, coverage, and strict docs.
-- [ ] Write README, contributor instructions, architecture, changelog, security policy, and relevant user docs, including the AI-assisted contribution section.
-- [ ] Configure ignore rules, LF checkout, and any adopted source-header policy.
-- [ ] Install one locked prek hook setup per clone, including commit-message validation when adopted; validate hooks on Linux CI.
-- [ ] Verify the completion gate and compatibility tests on the declared interpreters and platforms.
-- [ ] Require the full CI set through branch protection; restrict release-tag creation and prevent updates/deletion, documenting any host limitations and trusted publishing fallback.
-- [ ] Run shared package validation on PRs; configure repository/schema/shell/workflow checks and reviewed dependency updates.
-- [ ] Test runtime dependency floors separately from development-tool resolution; define the coverage-gating job.
-- [ ] Configure documentation deployment and release verification/publication.
-- [ ] Assert archive contents and install both wheel and sdist, including promised extras, independently outside the checkout before release.
-- [ ] Separate artifact validation from privileged publishing; configure SHA pins, environment-bound trusted publishers, and secure account recovery.
+- [ ] Declare distribution/import names, Python/platform support, dependency floors, license, and profile deviations; verify the starting Python minimum against the [starting rule](#environments-and-compatibility). ([§2](#2-default-profile-and-project-decisions))
+- [ ] Create the `src/` package, public API, typed marker, and any CLI entry points. ([§3](#3-repository-layout))
+- [ ] Define metadata with an explicit core metadata version, explicit wheel/sdist contents, a backend build constraint, dependency groups, interpreter pin, and committed lock. ([§4](#4-package-and-dependency-contracts))
+- [ ] Implement shared check commands; configure Ruff, the typing profiles, pytest, coverage, and strict docs. ([§5](#5-one-executable-workflow), [§6](#6-code-quality-and-tests))
+- [ ] Configure every type checker explicitly, including its mode, scope, and target Python; enable unused-suppression reporting and checker-specific ignore comments. ([typing](#python-linting-and-typing))
+- [ ] Write README, contributor instructions, architecture, changelog, security policy, and relevant user docs, including the AI-assisted contribution section. ([documentation](#documentation-and-contributor-policy))
+- [ ] Configure ignore rules, LF checkout, and any adopted source-header policy. ([§3](#3-repository-layout), [CI](#continuous-integration-and-maintenance))
+- [ ] Install one locked prek hook setup per clone, including commit-message validation when adopted; validate hooks on Linux CI. ([§5](#5-one-executable-workflow))
+- [ ] Verify the completion gate and compatibility tests on the declared interpreters and platforms. ([CI](#continuous-integration-and-maintenance))
+- [ ] Require the full CI set through branch protection; restrict release-tag creation and prevent updates/deletion, documenting any host limitations and trusted publishing fallback. ([CI](#continuous-integration-and-maintenance))
+- [ ] Run shared package validation on PRs; configure repository/schema/shell/workflow checks and reviewed dependency updates. ([repository checks](#repository-checks), [CI](#continuous-integration-and-maintenance))
+- [ ] Test runtime dependency floors separately from development-tool resolution; define the coverage-gating job. ([compatibility](#environments-and-compatibility), [coverage](#tests-and-coverage))
+- [ ] Place coverage settings in their correct tables, review the exclusion list and pragmas, confirm the gate fails on a deliberately uncovered line, and produce reports when tests or the threshold fail. ([coverage](#tests-and-coverage))
+- [ ] Keep tests hermetic: no network by default, files under `tmp_path`, order-independent. ([tests](#tests-and-coverage))
+- [ ] Declare read-only default workflow permissions; cache only in validation jobs; serialize the publishing job. ([CI](#continuous-integration-and-maintenance), [release](#release-and-artifact-validation))
+- [ ] Configure documentation deployment and release verification/publication. ([release](#release-and-artifact-validation))
+- [ ] Assert archive contents and `Metadata-Version`, and install both wheel and sdist, including promised extras, independently outside the checkout before release. ([release](#release-and-artifact-validation))
+- [ ] Separate artifact validation from privileged publishing; configure SHA pins, environment-bound trusted publishers, and secure account recovery. ([release](#release-and-artifact-validation))

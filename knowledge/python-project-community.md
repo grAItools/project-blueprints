@@ -43,7 +43,7 @@ This document extends the [Python Project Repository Blueprint](python-project.m
 which in turn uses the [Harness-Agnostic Project Blueprint](harness-agnostic-project.md).
 Use the baseline for technical configuration and commands; this extension only
 adds or tightens requirements for shared maintenance and downstream users.
-Use the baseline's four-checker typing profile, scopes, and suppression rules.
+Use the baseline's `all` typing profile, scopes, and suppression rules.
 
 Adopt this extension when regular external contributions, multiple maintainers
 with merge/release rights, downstream packages or redistributors, or ecosystem
