@@ -43,7 +43,7 @@ This document extends the [Python Project Repository Blueprint](python-project.m
 which in turn uses the [Harness-Agnostic Project Blueprint](harness-agnostic-project.md).
 Use the baseline for technical configuration and commands; this extension only
 adds or tightens requirements for shared maintenance and downstream users.
-Use the baseline's four-checker typing profile, scopes, and suppression rules.
+Use the baseline's `all` typing profile, scopes, and suppression rules.
 
 Adopt this extension when regular external contributions, multiple maintainers
 with merge/release rights, downstream packages or redistributors, or ecosystem
@@ -72,7 +72,7 @@ document tightens a baseline default, the following table identifies the change.
 | [Releases](python-project.md#release-and-artifact-validation) | Independent authorization, provenance, shared access, and documented recovery |
 
 Add `GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, `.github/CODEOWNERS`, issue/PR
-templates, and `docs/development/` pages for compatibility, releases, and
+templates, and `dev/` pages for compatibility, releases, and
 project operations. Keep one authoritative home for each policy and link to
 it from contributor instructions. Never store recovery codes,
 credentials, or private incident details in these public documents.
@@ -86,8 +86,9 @@ person, while independent release authorization requires another maintainer.
 Keep conduct reports separate from public technical decision records.
 
 Use contribution templates to request reproduction steps, relevant testing,
-compatibility impact, and release-note information. Link the baseline AI policy
-and explain who is responsible for assisted submissions and reviewer responses.
+compatibility impact, and release-note information. Link the baseline's
+AI-assisted contribution section and explain who is responsible for assisted
+submissions and reviewer responses.
 Record significant design and compatibility decisions in issues or short design
 notes; ordinary fixes do not need a formal proposal.
 

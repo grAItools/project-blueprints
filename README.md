@@ -11,8 +11,8 @@ Recommended project blueprints for modern software development processes leverag
 Use the foundation, then the Python baseline. Add the community extension when
 external contributions, shared maintainership, downstream consumers, or ecosystem
 commitments need formal coordination. Tool configuration and commands are owned
-by the baseline and inherited by the extension, including all four blocking
-type checkers.
+by the baseline and inherited by the extension, including the `all` typing
+profile as the blocking gate.
 
 Blueprints link only to their prerequisites; this index owns profile selection.
 

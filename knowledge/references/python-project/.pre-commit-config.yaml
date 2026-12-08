@@ -1,0 +1,17 @@
+# Run with the locked prek runner: `uv run --locked prek install`.
+# Hooks call the shared commands; they define no checks of their own.
+repos:
+  - repo: local
+    hooks:
+      - id: lint
+        name: lint
+        entry: uv run --locked python dev/scripts/check.py lint
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: type-compatible
+        name: type (compatible profile)
+        entry: uv run --locked python dev/scripts/check.py type --profile compatible
+        language: system
+        pass_filenames: false
+        always_run: true
