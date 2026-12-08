@@ -247,17 +247,18 @@ project-name/
 │   ├── conftest.py
 │   ├── test_*.py
 │   └── fixtures/                    # Optional input data
-├── docs/
+├── docs/                            # User documentation; source of the published site
 │   ├── index.md
 │   ├── quickstart.md
 │   ├── api.md
-│   ├── architecture.md
-│   └── ...                          # Configuration, limitations, assets as needed
+│   └── ...                          # Configuration, concepts, limitations, assets as needed
 ├── zensical.toml
 ├── examples/                        # Optional runnable examples
 ├── dev/                             # Development documentation and tooling
 │   ├── CONTRIBUTING.md              # Contributor workflow; authoritative copy
-│   ├── ...                          # Further development notes as needed
+│   ├── docs/                        # Development documentation, for people and agents
+│   │   ├── architecture.md          # Internal design and its rationale
+│   │   └── ...                      # Decision records, procedures, notes as needed
 │   └── scripts/
 │       ├── check.py                 # Shared validation and formatting commands
 │       ├── release.py               # Metadata, Git-state, artifact validation
@@ -274,9 +275,14 @@ project-name/
     └── release-notes/               # Optional curated per-version summaries
 ```
 
-The tree shows the Python development stack. Group development documentation
-and tooling under `dev/`: contributor instructions, development notes, and
-developer utilities in `dev/scripts/`. Keep workflow-specific orchestration in
+The tree shows the Python development stack. The two documentation folders
+have different readers. `docs/` holds user documentation only, and everything
+in it is published. `dev/docs/` holds development documentation for
+contributors, human and agent alike, and is never published with the site.
+Group development documentation and tooling under `dev/`: the contributor
+instructions in `dev/CONTRIBUTING.md`, which is the entry point, the longer
+pages they link to in `dev/docs/`, and developer utilities in `dev/scripts/`.
+Keep workflow-specific orchestration in
 `.github/workflows/`. The repository root holds only what consumers and tools
 expect there. GitHub surfaces contributing guidelines and security policies
 only from the root, `.github/`, or `docs/`: keep the full `SECURITY.md` in
@@ -685,10 +691,15 @@ verification must exercise installed artifacts separately.
 ### Documentation and contributor policy
 
 Keep the README focused on purpose, installation, one working example, and
-links. Put usage, public API, configuration, architecture, and limitations in
-`docs/`. `dev/CONTRIBUTING.md` owns the contributor workflow, tool prerequisites,
-support matrix, completion gate, and release procedure. Build Zensical with
-strict warning handling.
+links. Put user documentation in `docs/`: usage, public API, configuration,
+limitations, and whatever explanation of how the package works its users
+need. Put development documentation in `dev/docs/`: internal architecture,
+design decisions and their rationale, and maintenance procedures. Give each
+topic one home and link across rather than copying; a page belongs in
+`docs/` only if a user who never opens the source needs it.
+`dev/CONTRIBUTING.md` owns the contributor workflow, tool prerequisites,
+support matrix, completion gate, and release procedure, and links to the
+pages in `dev/docs/`. Build Zensical with strict warning handling.
 
 Consider the [Diátaxis framework](https://diataxis.fr/) for organizing user
 documentation: tutorials guide learning, how-to guides address specific tasks,
@@ -703,8 +714,11 @@ Zensical is supported by the Scientific Python guide; Sphinx or another engine
 is a project choice when cross-references, output formats, or API tooling
 justify it. See the guide's [documentation options](https://learn.scientific-python.org/development/guides/docs/).
 Keep the foundation blueprint's project instructions concise
-and link to `dev/CONTRIBUTING.md` and the shared commands for authoritative workflow
-details rather than maintaining a second command reference.
+and link to `dev/CONTRIBUTING.md`, the pages in `dev/docs/`, and the shared
+commands for authoritative details rather than maintaining a second command
+reference or a separate set of notes for agents: `AGENTS.md` stays at the
+root, where harnesses discover it, and people and agents read the same
+development pages.
 
 Keep `.github/SECURITY.md` brief: supported release lines and a private vulnerability
 reporting channel monitored by the maintainer. Use two-factor authentication
@@ -860,7 +874,7 @@ supported and document any repository/environment setup required for release.
 - [ ] Define metadata with an explicit core metadata version, explicit wheel/sdist contents, a backend build constraint, dependency groups, interpreter pin, and committed lock. ([§4](#4-package-and-dependency-contracts))
 - [ ] Implement shared check commands; configure Ruff, the typing profiles, pytest, coverage, and strict docs. ([§5](#5-one-executable-workflow), [§6](#6-code-quality-and-tests))
 - [ ] Configure every type checker explicitly, including its mode, scope, and target Python; enable unused-suppression reporting and checker-specific ignore comments. ([typing](#python-linting-and-typing))
-- [ ] Write README, contributor instructions, architecture, changelog, security policy, and relevant user docs, including the AI-assisted contribution section. ([documentation](#documentation-and-contributor-policy))
+- [ ] Write README, contributor instructions, changelog, security policy, user docs in `docs/`, and development docs such as architecture in `dev/docs/`, including the AI-assisted contribution section. ([documentation](#documentation-and-contributor-policy))
 - [ ] Configure ignore rules, LF checkout, and any adopted source-header policy. ([§3](#3-repository-layout), [CI](#continuous-integration-and-maintenance))
 - [ ] Install one locked prek hook setup per clone, including commit-message validation when adopted; validate hooks on Linux CI. ([§5](#5-one-executable-workflow))
 - [ ] Verify the completion gate and compatibility tests on the declared interpreters and platforms. ([CI](#continuous-integration-and-maintenance))

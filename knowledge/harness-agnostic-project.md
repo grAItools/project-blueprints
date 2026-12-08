@@ -446,7 +446,7 @@ Go from lowest to highest risk:
   ```markdown
   ## Routing
   - **Billing service**: see `billing/AGENTS.md`
-  - **Release notes**: follow `docs/templates/release-notes.md`
+  - **Release notes**: follow `dev/docs/templates/release-notes.md`
   ```
 
 - The hub's MCP servers apply to sessions started at the hub root; sub-projects have their own.

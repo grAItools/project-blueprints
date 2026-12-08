@@ -72,7 +72,7 @@ document tightens a baseline default, the following table identifies the change.
 | [Releases](python-project.md#release-and-artifact-validation) | Independent authorization, provenance, shared access, and documented recovery |
 
 Add `GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, `.github/CODEOWNERS`, issue/PR
-templates, and `dev/` pages for compatibility, releases, and
+templates, and `dev/docs/` pages for compatibility, releases, and
 project operations. Keep one authoritative home for each policy and link to
 it from contributor instructions. Never store recovery codes,
 credentials, or private incident details in these public documents.
