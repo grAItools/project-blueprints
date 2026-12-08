@@ -18,7 +18,8 @@ the blueprint's prose.
 | `.pre-commit-config.yaml` | §5 hooks |
 | `.github/workflows/ci.yml` | §7 continuous integration |
 | `dev/CONTRIBUTING.md`, `.github/` | §3 and §7 contributor and security policy |
-| `zensical.toml`, `docs/` | §7 documentation |
+| `zensical.toml`, `docs/` | §7 user documentation, published |
+| `dev/docs/` | §3 and §7 development documentation, not published |
 
 Not included yet: documentation deployment and the release/publishing
 workflows, the remaining repository checks (file hygiene, Markdown formatting,

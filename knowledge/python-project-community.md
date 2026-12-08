@@ -72,7 +72,7 @@ document tightens a baseline default, the following table identifies the change.
 | [Releases](python-project.md#release-and-artifact-validation) | Independent authorization, provenance, shared access, and documented recovery |
 
 Add `GOVERNANCE.md`, `CODE_OF_CONDUCT.md`, `.github/CODEOWNERS`, issue/PR
-templates, and `dev/` pages for compatibility, releases, and
+templates, and `dev/docs/` pages for compatibility, releases, and
 project operations. Keep one authoritative home for each policy and link to
 it from contributor instructions. Never store recovery codes,
 credentials, or private incident details in these public documents.
@@ -164,8 +164,9 @@ release jobs by reusing the baseline's package validation entry point.
 ## 5. Releases, access, and continuity
 
 Document release roles, steps, required permissions, support-line selection,
-rollback limitations, and incident response in the contributor documentation.
-Keep release notes and migration guidance useful to downstream maintainers.
+rollback limitations, and incident response in `dev/docs/`, linked from the
+contributor instructions. Keep release notes and migration guidance useful
+to downstream maintainers.
 An intentional release trigger identifies the exact verified commit and
 artifacts; all baseline validation and publishing protections still apply.
 

@@ -19,6 +19,13 @@ Commit hooks run `lint` and the `compatible` typing profile; the gate runs the
 `all` profile. CI additionally runs `package`, `test-minimum`, and the
 Python/platform matrix.
 
+## Development documentation
+
+Longer development pages live in `dev/docs/`, starting with
+[`dev/docs/architecture.md`](docs/architecture.md). User documentation lives
+in the top-level `docs/` folder and is the only documentation published with
+the site.
+
 ## Support matrix and profile
 
 Python 3.13 to 3.15, tested on Linux for every version and on Windows for
