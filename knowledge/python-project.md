@@ -200,7 +200,8 @@ expect there. GitHub surfaces contributing guidelines and security policies
 only from the root, `.github/`, or `docs/`: keep the full `SECURITY.md` in
 `.github/`, because vulnerability reporters need it where the host displays
 it, and give `.github/CONTRIBUTING.md` a short pointer with a relative link,
-`../dev/CONTRIBUTING.md`. See [community health file locations](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file).
+`../dev/CONTRIBUTING.md`. See
+[community health file locations](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file).
 Git does not retain empty directories: use placeholders only where a directory
 must survive cloning.
 
