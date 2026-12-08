@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-08
+* **Update**: Grouped development documentation and tooling of the [Python baseline](python-project.md) under `dev/` (`dev/CONTRIBUTING.md`, `dev/scripts/`), moved `SECURITY.md` to `.github/`, and replaced the separate `AI_POLICY.md` with a section of the contributor instructions; aligned the [community extension](python-project-community.md).
+
 ## 2026-11-09
 * **Update**: Converted the repository into an OKF v0.2 knowledge bundle; established [knowledge/](.) as the bundle root with [index](index.md) and [log](log.md). Addressed independent PR review findings in 92e1f94 (sources completion, log completeness, verbatim descriptions). Extracted the embedded sync script to [references/sync-skills.sh](references/sync-skills.sh) in 2461753 and restored the original prose around the link in e49256c.
 

@@ -63,6 +63,9 @@ sources:
   - id: pypi-trusted-publishers
     resource: https://docs.pypi.org/trusted-publishers/adding-a-publisher/
     title: PyPI trusted-publisher documentation
+  - id: github-community-health-files
+    resource: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file
+    title: GitHub community health file locations
   - id: twine-changelog
     resource: https://twine.readthedocs.io/en/stable/changelog.html#twine-6-1-0-2025-01-17
     title: Twine changelog
@@ -102,7 +105,7 @@ profile and coverage gate remain deliberate technical commitments.
 ## 2. Default profile and project decisions
 
 The following is an opinionated default profile. Record deliberate variations
-in `CONTRIBUTING.md` and keep commands, CI, and documentation consistent with
+in `dev/CONTRIBUTING.md` and keep commands, CI, and documentation consistent with
 them.
 
 | Concern | Default |
@@ -144,10 +147,7 @@ project-name/
 ├── uv.lock
 ├── .python-version                 # Development interpreter pin
 ├── README.md
-├── CONTRIBUTING.md
 ├── CHANGELOG.md
-├── SECURITY.md
-├── AI_POLICY.md
 ├── LICENSE
 ├── .license-header.txt              # If canonical source notices are adopted
 ├── .gitignore
@@ -173,12 +173,17 @@ project-name/
 │   └── ...                          # Configuration, limitations, assets as needed
 ├── zensical.toml
 ├── examples/                        # Optional runnable examples
-├── scripts/
-│   ├── check.py                     # Shared validation and formatting commands
-│   ├── release.py                   # Metadata, Git-state, artifact validation
-│   ├── package_smoke.py             # Isolated installed-artifact checks
-│   └── license_headers.py           # If source notices are adopted
+├── dev/                             # Development documentation and tooling
+│   ├── CONTRIBUTING.md              # Contributor workflow; authoritative copy
+│   ├── ...                          # Further development notes as needed
+│   └── scripts/
+│       ├── check.py                 # Shared validation and formatting commands
+│       ├── release.py               # Metadata, Git-state, artifact validation
+│       ├── package_smoke.py         # Isolated installed-artifact checks
+│       └── license_headers.py       # If source notices are adopted
 └── .github/
+    ├── CONTRIBUTING.md              # Short pointer to dev/CONTRIBUTING.md
+    ├── SECURITY.md                  # Vulnerability reporting policy
     ├── dependabot.yml               # Or equivalent Renovate configuration
     ├── workflows/
     │   ├── ci.yml
@@ -187,8 +192,15 @@ project-name/
     └── release-notes/               # Optional curated per-version summaries
 ```
 
-The tree shows the Python development stack. Keep developer utilities in
-`scripts/` and workflow-specific orchestration in `.github/workflows/`.
+The tree shows the Python development stack. Group development documentation
+and tooling under `dev/`: contributor instructions, development notes, and
+developer utilities in `dev/scripts/`. Keep workflow-specific orchestration in
+`.github/workflows/`. The repository root holds only what consumers and tools
+expect there. GitHub surfaces contributing guidelines and security policies
+only from the root, `.github/`, or `docs/`: keep the full `SECURITY.md` in
+`.github/`, because vulnerability reporters need it where the host displays
+it, and give `.github/CONTRIBUTING.md` a short pointer to
+`dev/CONTRIBUTING.md`. See [community health file locations](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file).
 Git does not retain empty directories: use placeholders only where a directory
 must survive cloning.
 
@@ -287,7 +299,7 @@ integrations separately. See [uv resolution strategies](https://docs.astral.sh/u
 
 ## 5. One executable workflow
 
-Use `scripts/check.py` as the command owner. It invokes tools with argument
+Use `dev/scripts/check.py` as the command owner. It invokes tools with argument
 lists and the active Python environment, resolves paths relative to the
 repository, and propagates failures. Keep its subcommand definitions in one
 place; hooks, CI, and optional Make targets call those definitions.
@@ -299,7 +311,7 @@ matrix management is needed, preserving one authoritative command definition.
 
 Implement the following interfaces:
 
-| Subcommand of `scripts/check.py` | Responsibility |
+| Subcommand of `dev/scripts/check.py` | Responsibility |
 | --- | --- |
 | `lint` | Ruff and repository/configuration checks below; adopted source-header check |
 | `type` | Every adopted type checker over its configured project scope |
@@ -311,20 +323,20 @@ Implement the following interfaces:
 | `package` | Shared build, archive, metadata, and installed-artifact checks; no publishing or release-tag requirement |
 | `fmt` | Explicitly requested source and prose fixes and formatting |
 
-The local completion gate is `scripts/check.py check`: all four validation
+The local completion gate is `dev/scripts/check.py check`: all four validation
 subcommands above must pass. The full required CI set also includes `package`,
 the declared Python/platform correctness matrix, and `test-minimum` for
 applicable runtime requirements and extras. Every applicable check must pass
 on the exact commit before merging or releasing; skipped checks are not passes.
 Invoke subcommands with
-`uv run --locked python scripts/check.py <subcommand>`, adding `--group docs`
+`uv run --locked python dev/scripts/check.py <subcommand>`, adding `--group docs`
 before `python` for `docs` and `check`. Dependencies are resolved before the
 Python runner starts. Run the local completion gate with:
 
 ```bash
 uv sync --locked --group docs
 uv run --locked prek install
-uv run --locked --group docs python scripts/check.py check
+uv run --locked --group docs python dev/scripts/check.py check
 ```
 
 Configure both `pre-commit` and `commit-msg` installation when using a
@@ -498,7 +510,7 @@ verification must exercise installed artifacts separately.
 
 Keep the README focused on purpose, installation, one working example, and
 links. Put usage, public API, configuration, architecture, and limitations in
-`docs/`. `CONTRIBUTING.md` owns the contributor workflow, tool prerequisites,
+`docs/`. `dev/CONTRIBUTING.md` owns the contributor workflow, tool prerequisites,
 support matrix, completion gate, and release procedure. Build Zensical with
 strict warning handling.
 
@@ -515,16 +527,18 @@ Zensical is supported by the Scientific Python guide; Sphinx or another engine
 is a project choice when cross-references, output formats, or API tooling
 justify it. See the guide's [documentation options](https://learn.scientific-python.org/development/guides/docs/).
 Keep the foundation blueprint's project instructions concise
-and link to `CONTRIBUTING.md` and the shared commands for authoritative workflow
+and link to `dev/CONTRIBUTING.md` and the shared commands for authoritative workflow
 details rather than maintaining a second command reference.
 
-Keep `SECURITY.md` brief: supported release lines and a private vulnerability
+Keep `.github/SECURITY.md` brief: supported release lines and a private vulnerability
 reporting channel monitored by the maintainer. Use two-factor authentication
 on project services and keep account recovery instructions and recovery codes
-in a secure location outside the repository. `AI_POLICY.md` states disclosure,
-human responsibility for submitted work, and expectations for review
-responses. Link both policies from contributor instructions and link the AI
-policy from `AGENTS.md`; the harness adapters do not replace contributor policy.
+in a secure location outside the repository. State the policy for AI-assisted
+contributions in a short section of `dev/CONTRIBUTING.md` rather than a
+separate file: disclosure, human responsibility for submitted work, and
+expectations for review responses. Link the security policy from contributor
+instructions and link that section from `AGENTS.md`; the harness adapters do
+not replace contributor policy.
 
 ### Continuous integration and maintenance
 
@@ -532,14 +546,14 @@ CI validates PRs and pushes to the integration branch. Sync with `--locked`,
 selecting the `docs` group in the documentation job. Run the Linux hook job
 and the completion subcommands as described above; test every declared Python
 minor version on Linux. Cover at least the minimum and newest supported Python
-on Windows using `scripts/check.py test`, without the merged shell-hook suite.
-Linux versions other than the coverage baseline also use `scripts/check.py test`.
+on Windows using `dev/scripts/check.py test`, without the merged shell-hook suite.
+Linux versions other than the coverage baseline also use `dev/scripts/check.py test`.
 Add platforms when promised. Static checks run once on their declared
 interpreter. Configure `.gitattributes` for LF, use explicit UTF-8 and newline
 handling in test writers, and make path and interpreter discovery portable.
 
-Run `scripts/check.py package` in an unprivileged job on PRs and integration
-pushes. It delegates to `scripts/release.py` and `scripts/package_smoke.py`
+Run `dev/scripts/check.py package` in an unprivileged job on PRs and integration
+pushes. It delegates to `dev/scripts/release.py` and `dev/scripts/package_smoke.py`
 for the artifact validation described below, without requiring a release tag
 or a changelog entry for an unreleased version. The same implementation runs
 for a release, alongside its additional version and Git-state checks.
@@ -641,7 +655,7 @@ supported and document any repository/environment setup required for release.
 - [ ] Create the `src/` package, public API, typed marker, and any CLI entry points.
 - [ ] Define metadata, explicit wheel/sdist contents, dependency groups, interpreter pin, and committed lock.
 - [ ] Implement shared check commands; configure Ruff, adopted type checkers, pytest, coverage, and strict docs.
-- [ ] Write README, contributor instructions, architecture, changelog, security/AI policies, and relevant user docs.
+- [ ] Write README, contributor instructions, architecture, changelog, security policy, and relevant user docs, including the AI-assisted contribution section.
 - [ ] Configure ignore rules, LF checkout, and any adopted source-header policy.
 - [ ] Install one locked prek hook setup per clone, including commit-message validation when adopted; validate hooks on Linux CI.
 - [ ] Verify the completion gate and compatibility tests on the declared interpreters and platforms.
