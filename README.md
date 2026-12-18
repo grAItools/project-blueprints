@@ -15,3 +15,7 @@ by the baseline and inherited by the extension, including the `all` typing
 profile as the blocking gate.
 
 Blueprints link only to their prerequisites; this index owns profile selection.
+
+## Contributing
+
+Commit messages follow Conventional Commits; see [CONTRIBUTING.md](CONTRIBUTING.md).
