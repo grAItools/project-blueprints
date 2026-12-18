@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-18
+* **Update**: Linked the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) conventions where the [Python baseline](python-project.md) and [community extension](python-project-community.md) discuss changelogs and commit messages; the [reference project](references/python-project/README.md) changelog and its release check now use Keep a Changelog headings.
+
 ## 2026-12-08
 * **Update**: Separated the documentation folders of the [Python baseline](python-project.md): `docs/` holds published user documentation only and `dev/docs/` holds development documentation for people and agents, including internal architecture; aligned the [community extension](python-project-community.md) and the [reference project](references/python-project/README.md).
 * **Creation**: Added a working [reference project](references/python-project/README.md) for the [Python baseline](python-project.md), checked by this repository's CI; the baseline gained a `test` dependency group, a dependency-floor recipe, a minimum uv version, a dependency audit, enforced examples, actionlint, and a `quick` command.

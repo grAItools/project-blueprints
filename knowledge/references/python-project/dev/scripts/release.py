@@ -117,9 +117,9 @@ def tag(name: str) -> int:
     elif git("rev-parse", f"{name}^{{commit}}") != git("rev-parse", "HEAD"):
         errors.append(f"HEAD is not the commit tagged {name}")
     changelog = ROOT / "CHANGELOG.md"
-    heading = re.compile(rf"^## {re.escape(VERSION)}(?:\s|$)", re.MULTILINE)
+    heading = re.compile(rf"^## \[{re.escape(VERSION)}\](?:\s|$)", re.MULTILINE)
     if not changelog.is_file() or not heading.search(changelog.read_text()):
-        errors.append(f"CHANGELOG.md has no '## {VERSION}' entry")
+        errors.append(f"CHANGELOG.md has no '## [{VERSION}]' entry")
     if git("status", "--porcelain", "--", "."):
         errors.append("the project has uncommitted changes")
     if subprocess.run(["uv", "lock", "--check"], cwd=ROOT, check=False).returncode:  # noqa: S607

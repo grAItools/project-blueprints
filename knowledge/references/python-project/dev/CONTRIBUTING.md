@@ -39,5 +39,7 @@ a change is responsible for it and answers review comments themselves.
 
 ## Releases
 
-Update `project.version` and `CHANGELOG.md`, then tag `v<version>` once the
-full CI set has passed on that commit.
+Update `project.version` and move the `Unreleased` entries of `CHANGELOG.md`
+into a dated version section, following
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Then tag `v<version>`
+once the full CI set has passed on that commit.

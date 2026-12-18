@@ -36,6 +36,12 @@ sources:
   - id: github-env-protections
     resource: https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments
     title: GitHub environment protections
+  - id: keep-a-changelog
+    resource: https://keepachangelog.com/en/1.1.0/
+    title: Keep a Changelog
+  - id: conventional-commits
+    resource: https://www.conventionalcommits.org/en/v1.0.0/
+    title: Conventional Commits
 ---
 # Python Project Community Extension
 
@@ -99,8 +105,9 @@ review requirements explicitly: a CODEOWNERS file alone does not enforce them.
 Require independent approval of the final pushed commit by dismissing stale
 approvals or requiring approval of the most recent reviewable push.
 Document merge strategy and emergency fixes, including who can authorize an
-exception and the required retrospective review. Conventional Commits remain
-a project choice; do not duplicate a manually maintained changelog unnecessarily.
+exception and the required retrospective review. [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+remain a project choice; do not duplicate a manually maintained changelog,
+kept in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format, unnecessarily.
 
 ## 3. Support and compatibility
 

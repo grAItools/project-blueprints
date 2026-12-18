@@ -144,6 +144,12 @@ sources:
   - id: twine-changelog
     resource: https://twine.readthedocs.io/en/stable/changelog.html
     title: Twine changelog
+  - id: keep-a-changelog
+    resource: https://keepachangelog.com/en/1.1.0/
+    title: Keep a Changelog
+  - id: conventional-commits
+    resource: https://www.conventionalcommits.org/en/v1.0.0/
+    title: Conventional Commits
 ---
 # Python Project Repository Blueprint
 
@@ -194,7 +200,7 @@ them.
 | Hooks | prek using the pre-commit configuration format |
 | Docs | Markdown and Zensical; strict builds |
 | CI | GitHub Actions; Linux and Windows correctness tests |
-| History | Maintained changelog; Conventional Commits optional |
+| History | Maintained changelog following Keep a Changelog; Conventional Commits optional |
 | License | BSD-3-Clause when appropriate for the project's ownership and distribution policy |
 
 A working [reference project](references/python-project/README.md) implements
@@ -213,7 +219,9 @@ additional platform-wheel and native-toolchain design beyond this pure-Python
 baseline.
 
 Choose a published versioning policy and summarize user-visible changes in
-`CHANGELOG.md`. Conventional Commits can drive generated release notes, but
+`CHANGELOG.md`, following the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+conventions. [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+can drive generated release notes, but
 are optional for this baseline. A project adopting them must enforce its
 chosen convention consistently. A solo maintainer can review and release
 their own work.
@@ -456,7 +464,7 @@ uv run --locked --group docs python dev/scripts/check.py check
 ```
 
 Configure both `pre-commit` and `commit-msg` installation when using a
-Conventional Commits hook; keep ordinary file hooks out of the `commit-msg`
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) hook; keep ordinary file hooks out of the `commit-msg`
 stage. Every clone installs its own hooks. Pin uv in CI and document the
 required local version. Run Ruff and Python checkers from the locked project
 environment; pin any separately downloaded hook environments too. Use local
